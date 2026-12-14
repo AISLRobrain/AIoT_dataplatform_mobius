@@ -120,6 +120,8 @@ serviceZoneSensor/
 │   │   ├── mqtt_request.py                 # MQTT 요청
 │   │   └── iot_platform_dto/               # IoT Platform DTO
 │   ├── multi_process/                      # 멀티프로세스 처리
+│   ├── simulator/                          # 가상 센서 시뮬레이터
+│   │   └── virtual_sensor.py               # oneM2M 가상 센서 (통합 운영 검증용)
 │   └── config/                             # 설정 파일
 │       └── config.ini                      # 환경 설정
 └── requirements.txt                        # Python 의존성
@@ -290,6 +292,8 @@ pip3 install urllib3==2.0.4
 ```ini
 [COMMON]
 ENGINE_TYPE = sensor-controller
+# 센서 ready 상태 대기 한도(초). 0 이면 제한 없이 대기
+SENSOR_READY_TIMEOUT = 0
 
 [KAFKA]
 KAFKA_HOST = 203.250.148.120
@@ -717,9 +721,9 @@ IoT 플랫폼 리소스 회수에 실패하면 메타데이터를 삭제하지 �
 1. Service Manager가 Kafka 메시지를 통해 센서 수집 명령 전송
 2. Service Zone Sensor가 메시지 수신
 3. 각 센서에 대해:
+   - State Subscription의 알림 토픽을 먼저 구독 (MQTT)
    - Target Container에 수집 파라미터 전송 (HTTP)
-   - State Subscription을 통해 센서 준비 상태 모니터링 (MQTT)
-   - 센서 데이터 수집 완료 대기
+   - 모든 센서가 `ready` 상태를 알릴 때까지 대기 (`SENSOR_READY_TIMEOUT`으로 대기 한도 설정)
 4. 수집된 데이터를 Data Hub로 전송
    - Train Data와 Test Data 분리 저장
    - NGSI-LD 포맷으로 변환
@@ -787,6 +791,35 @@ AI 모델 최적화를 위한 반복 실행 지원:
 4. 파라미터 업데이트 (`optIter++`)
 5. 새로운 데이터셋 생성 및 재학습
 6. 2-5 반복
+
+### 6. Mobius 연동 통합 운영
+
+IoT Platform(Mobius)과의 연동을 운영·검증하기 위한 기능을 제공합니다.
+
+| 기능 | 제공 방식 | 설명 |
+|------|-----------|------|
+| 통합 실행 환경 | `deploy/docker-compose.yml` | KETI Mobius 오픈소스, MQTT 브로커, Kafka, PostgreSQL, Redis 일괄 실행 |
+| 연동 상태 점검 | `GET /iotplatform/status` | CSEBase 조회, 지원 리소스 타입, MQTT 브로커 접속 여부 점검 |
+| 수집 현황 조회 | `GET /iotplatform/resources/{serviceId}` | 리소스 탐색 기반 센서별 학습/평가 데이터 건수 및 센서 상태 조회 |
+| 리소스 수명주기 관리 | `POST /setup`, `DELETE /setup/{serviceId}` | 중복 등록 방지, 기존 리소스 재사용, 서비스 해제 시 리소스 회수 |
+| 가상 센서 시뮬레이터 | `serviceZoneSensor/app/simulator/virtual_sensor.py` | 물리 센서 없이 수집 명령 수신, 데이터 저장, 상태 알림을 수행 |
+| 통합 운영 시나리오 | `deploy/scenario/run_scenario.py` | 서비스 등록부터 데이터 수집, 현황 확인, 리소스 회수까지 일괄 검증 |
+
+**가상 센서 시뮬레이터**는 실제 센서와 같은 방식으로 Mobius 리소스를 통해 동작합니다.
+
+1. 센서별 Target Container의 Subscription 알림(MQTT)으로 수집 명령 수신
+2. 명령에 담긴 센서 파라미터로 가상 센싱 데이터를 생성하여 Train/Test Container에 저장
+3. State Container에 상태(`sensing` → `ready`) 기록 → Service Zone Sensor가 수집 완료를 인지
+
+**통합 운영 시나리오** 실행:
+
+```bash
+cd deploy
+docker compose --profile app up -d --build   # 인프라 + Service Manager
+python3 scenario/run_scenario.py             # 7단계 시나리오 실행 (성공 시 종료 코드 0)
+```
+
+자세한 사용법과 옵션은 [deploy/README.md](./deploy/README.md#통합-운영-시나리오)를 참고하세요.
 
 ---
 
@@ -896,19 +929,21 @@ python3 main.py
 **증상**: `MQTT connection failed`
 
 **해결**:
-- `config.ini`의 MQTT 설정 확인
+- `config.ini`의 MQTT 설정(`IOTPLATFORM_MQTT_HOST`, `IOTPLATFORM_MQTT_PORT`) 확인
 - IoT Platform의 MQTT 브로커가 실행 중인지 확인
+- `GET /iotplatform/status` 응답의 `mqtt.reachable` 값 확인
 
 ---
 
 ## 버전
 
-Mobius 연동 통합 버전의 버전 이력입니다. 현재 버전은 **v0.4** 입니다.
+Mobius 연동 통합 버전의 버전 이력입니다. 현재 버전은 **v0.71** 입니다.
 
 | 버전 | 주요 내용 |
 |------|-----------|
 | v0.1 | AIoT 데이터 플랫폼(Service Manager, Service Zone Sensor)에 KETI Mobius 통합 실행 환경(Docker Compose)과 Mobius 연동 상태 점검 API 추가 |
 | v0.4 | Mobius 리소스 탐색(Discovery) 기반 수집 현황 조회 API, 서비스 해제 시 리소스 회수·중복 등록 방지·기존 리소스 재사용 등 리소스 수명주기 관리 추가 |
+| v0.71 | oneM2M 가상 센서 시뮬레이터, Mobius 연동 통합 운영 시나리오, 다중 센서 상태 알림(MQTT) 수신 안정화 |
 
 ---
 
