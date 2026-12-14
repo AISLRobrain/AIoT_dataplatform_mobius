@@ -2,6 +2,9 @@
 
 oneM2M 표준 플랫폼 오픈소스 기반 AI 학습 및 성능 평가 지원 AIoT 데이터 플랫폼
 
+> 이 저장소는 IoTOcean 오픈소스에 등록된 [AIoT Data Platform](https://developers.iotocean.org/opensource/aiot-data-platform)의 **Mobius 연동 버전**입니다.
+> 기존 공개 버전에 KETI Mobius 오픈소스 연동 실행 환경과 통합 운영 기능을 더했습니다. ([달라진 점](#기존-공개-버전-대비-달라진-점))
+
 ![Architecture](./docs/images/arch.png)
 
 ## 목차
@@ -14,6 +17,7 @@ oneM2M 표준 플랫폼 오픈소스 기반 AI 학습 및 성능 평가 지원 A
 - [실행 방법](#실행-방법)
 - [API 문서](#api-문서)
 - [주요 기능](#주요-기능)
+- [기존 공개 버전 대비 달라진 점](#기존-공개-버전-대비-달라진-점)
 - [버전](#버전)
 
 ---
@@ -935,6 +939,23 @@ python3 main.py
 
 ---
 
+## 기존 공개 버전 대비 달라진 점
+
+기존 공개 버전([AIoT Data Platform](https://developers.iotocean.org/opensource/aiot-data-platform))은 미리 구축된 Mobius 서버에 센서 데이터를 저장하는 수집 파이프라인을 제공합니다.
+Mobius 연동 버전은 같은 파이프라인을 Mobius 오픈소스와 함께 바로 실행하고, 연동 상태를 점검·조회·정리·검증할 수 있도록 운영 기능을 더했습니다.
+
+| 구분 | 기존 공개 버전 | Mobius 연동 버전 |
+|------|----------------|------------------|
+| 실행 환경 | 외부에 미리 구축된 Mobius·Data Hub 서버 주소에 의존 | KETI Mobius 오픈소스를 포함한 전체 환경을 Docker Compose 로 일괄 실행, Data Hub 없이도 동작 |
+| 연동 상태 확인 | 요청 실패 후 로그로 확인 | `GET /iotplatform/status` 로 Mobius·MQTT 브로커 상태(UP/DEGRADED/DOWN) 점검 |
+| 수집 현황 확인 | Mobius 리소스를 직접 조회 | `GET /iotplatform/resources/{serviceId}` 로 센서별 학습·평가 데이터 건수와 센서 상태 조회 |
+| 서비스 해제 | 미지원 (Mobius 리소스가 남음) | `DELETE /setup/{serviceId}` 로 Mobius 리소스와 메타데이터 회수 |
+| 중복·재등록 | 같은 이름의 리소스가 있으면 등록 실패 | 중복 서비스 ID 차단(409), 이미 있는 리소스를 재사용하여 중단된 등록 복구 |
+| 다중 센서 수집 | 마지막 센서의 상태 알림만 대기 | 상태 알림을 먼저 구독한 뒤 명령을 전송하고 모든 센서의 `ready` 를 확인, 대기 한도 설정 |
+| 연동 검증 | 물리 센서와 서비스 존 필요 | 가상 센서 시뮬레이터와 7단계 통합 운영 시나리오로 물리 센서 없이 전 구간 검증 |
+
+---
+
 ## 버전
 
 Mobius 연동 통합 버전의 버전 이력입니다. 현재 버전은 **v0.71** 입니다.
@@ -957,6 +978,7 @@ Mobius 연동 통합 버전의 버전 이력입니다. 현재 버전은 **v0.71*
 
 - [oneM2M 표준](http://www.onem2m.org/)
 - [Mobius IoT Platform](https://github.com/IoTKETI/Mobius)
+- [IoTOcean 오픈소스 - AIoT Data Platform](https://developers.iotocean.org/opensource/aiot-data-platform)
 - [NGSI-LD](https://www.etsi.org/deliver/etsi_gs/CIM/001_099/009/01.04.01_60/gs_cim009v010401p.pdf)
 - [Spring Boot Documentation](https://spring.io/projects/spring-boot)
 - [Apache Kafka Documentation](https://kafka.apache.org/documentation/)
