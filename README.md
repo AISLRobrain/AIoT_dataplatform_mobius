@@ -14,6 +14,7 @@ oneM2M 표준 플랫폼 오픈소스 기반 AI 학습 및 성능 평가 지원 A
 - [실행 방법](#실행-방법)
 - [API 문서](#api-문서)
 - [주요 기능](#주요-기능)
+- [버전](#버전)
 
 ---
 
@@ -252,6 +253,7 @@ spring.data.redis.port=6379
 # IoT Platform URL
 url.iotplatform.http=http://203.250.148.120:20519
 url.iotplatform.mqtt=mqtt://203.250.148.120
+iotplatform.mqtt.port=20516
 
 # Data Hub URL
 url.iotdatahub.http=http://203.250.148.119:20517
@@ -297,6 +299,7 @@ KAFKA_GROUP_ID = sensor_controller
 [API]
 IOTTPLATFORM_URL_HOST = 203.250.148.120
 IOTPLATFORM_HTTP_PORT = 20519
+IOTPLATFORM_MQTT_HOST = 203.250.148.120
 IOTPLATFORM_MQTT_PORT = 20516
 IOTPLATFORM_URL_HTTP = http://{}:{}/Mobius/
 IOTPLATFORM_URL_MQTT = mqtt://{}:{}/{}/ct=json
@@ -495,6 +498,60 @@ http://localhost:9090/api-docs
 ```
 
 **Response**: 200 OK
+
+#### 4. IoT 플랫폼 연동 상태 점검
+
+**GET** `/iotplatform/status`
+
+IoT 플랫폼(Mobius)과의 연동 상태를 점검합니다.
+
+- CSEBase 리소스 조회로 oneM2M HTTP 요청 가능 여부와 응답 시간을 확인합니다.
+- CSE가 지원하는 리소스 타입(`srt`)에 본 플랫폼이 사용하는 AE, Container, ContentInstance, Subscription이 포함되는지 확인합니다.
+- 구독(Subscription) 알림 전달에 사용하는 MQTT 브로커의 접속 가능 여부를 확인합니다.
+
+| `status` | HTTP 응답 | 의미 |
+|----------|-----------|------|
+| `UP` | 200 | Mobius, MQTT 브로커 모두 정상 |
+| `DEGRADED` | 200 | 리소스 요청은 가능하지만 MQTT 브로커 접속 불가 또는 필수 리소스 타입 미지원 |
+| `DOWN` | 503 | CSEBase 조회 실패 (IoT 플랫폼 사용 불가) |
+
+**Response** (예시):
+```json
+{
+  "status": "UP",
+  "checkedAt": "2026-12-14T16:37:31.88811",
+  "http": {
+    "url": "http://localhost:7579/Mobius",
+    "reachable": true,
+    "statusCode": 200,
+    "responseStatusCode": "2000",
+    "responseTimeMs": 13,
+    "message": null
+  },
+  "cse": {
+    "name": "Mobius",
+    "cseId": "/Mobius2",
+    "resourceId": "5-2026121407235281500001000",
+    "supportedReleaseVersions": ["1", "2", "2a"],
+    "supportedResourceTypes": [1, 2, 3, 4, 5, 9, 10, 13, 14, 16, 23, 24, 27, 28],
+    "unsupportedRequiredResourceTypes": [],
+    "pointOfAccess": ["http://172.21.0.6:7579"]
+  },
+  "mqtt": {
+    "host": "localhost",
+    "port": 1883,
+    "reachable": true,
+    "responseTimeMs": 1,
+    "message": null
+  }
+}
+```
+
+Service Zone Sensor도 기동 시 같은 항목(CSEBase 조회, MQTT 브로커 접속)을 점검하여 결과를 로그로 남깁니다.
+
+```
+INFO - IoT Platform status: {'http': True, 'mqtt': True, 'cse': {'rn': 'Mobius', 'csi': '/Mobius2', 'srv': ['1', '2', '2a']}, 'unsupported_resource_types': []}
+```
 
 ---
 
@@ -714,6 +771,16 @@ python3 main.py
 **해결**:
 - `config.ini`의 MQTT 설정 확인
 - IoT Platform의 MQTT 브로커가 실행 중인지 확인
+
+---
+
+## 버전
+
+Mobius 연동 통합 버전의 버전 이력입니다. 현재 버전은 **v0.1** 입니다.
+
+| 버전 | 주요 내용 |
+|------|-----------|
+| v0.1 | AIoT 데이터 플랫폼(Service Manager, Service Zone Sensor)에 KETI Mobius 통합 실행 환경(Docker Compose)과 Mobius 연동 상태 점검 API 추가 |
 
 ---
 
