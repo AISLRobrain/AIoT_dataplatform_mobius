@@ -553,6 +553,86 @@ Service Zone Sensor도 기동 시 같은 항목(CSEBase 조회, MQTT 브로커 �
 INFO - IoT Platform status: {'http': True, 'mqtt': True, 'cse': {'rn': 'Mobius', 'csi': '/Mobius2', 'srv': ['1', '2', '2a']}, 'unsupported_resource_types': []}
 ```
 
+#### 5. 서비스 리소스 및 학습 데이터 수집 현황 조회
+
+**GET** `/iotplatform/resources/{serviceId}`
+
+IoT 플랫폼(Mobius)에서 서비스(AE) 하위 리소스를 탐색하여 센서별 학습 데이터 수집 현황을 조회합니다.
+
+- 서비스 하위의 Container, Subscription을 리소스 탐색(`rcn=4`, 리소스 타입 필터)으로 조회하여 센서별 트리로 구성합니다.
+  탐색 결과가 한 번에 내려오지 않으면 다음 오프셋부터 이어서 조회합니다 (`iotplatform.discovery.limit`).
+- `train`/`test`: 파라미터 조합(최적화 반복)별 데이터 건수(`cni`), 저장 크기(`cbs`), 최대 저장 크기(`mbs`)
+- `target`/`state`: 누적 메시지 건수, 가장 최근 제어 명령·센서 상태, 알림 전달 주소(`nu`)
+
+**Path Parameters**:
+- `serviceId`: 서비스 ID (AE 리소스 이름)
+
+**Response** (예시):
+```json
+{
+  "serviceId": "parking_service_01",
+  "path": "/Mobius/parking_service_01",
+  "aeId": "S202612140730574760001k000",
+  "createdAt": "2026-12-14T07:30:57Z",
+  "checkedAt": "2026-12-14T16:43:42.512",
+  "summary": {
+    "sensorCount": 1,
+    "trainDataCount": 3,
+    "testDataCount": 1,
+    "dataBytes": 48
+  },
+  "sensors": [
+    {
+      "sensorId": "sensor_01",
+      "path": "/Mobius/parking_service_01/sensor_01",
+      "train": {
+        "path": "/Mobius/parking_service_01/sensor_01/train",
+        "dataCount": 3,
+        "dataBytes": 39,
+        "parameterSets": [
+          {
+            "parameterId": "986fc495",
+            "path": "/Mobius/parking_service_01/sensor_01/train/986fc495",
+            "dataCount": 3,
+            "dataBytes": 39,
+            "maxBytes": 16384,
+            "createdAt": "2026-12-14T07:32:26Z"
+          }
+        ]
+      },
+      "test": { "path": "...", "dataCount": 1, "dataBytes": 9, "parameterSets": [ ... ] },
+      "target": {
+        "path": "/Mobius/parking_service_01/sensor_01/target",
+        "messageCount": 1,
+        "latestValue": { "trainDataPath": "...", "testDataPath": "...", "sensorParam": { "frequency": 10 } },
+        "latestAt": "2026-12-14T07:33:42Z",
+        "subscriptions": [
+          {
+            "name": "parking_service_01sensor_01",
+            "path": "/Mobius/parking_service_01/sensor_01/target/parking_service_01sensor_01",
+            "notificationUri": ["mqtt://localhost/parking_service_01sensor_01?ct=json"]
+          }
+        ]
+      },
+      "state": {
+        "path": "/Mobius/parking_service_01/sensor_01/state",
+        "messageCount": 1,
+        "latestValue": "ready",
+        "latestAt": "2026-12-14T07:42:26Z",
+        "subscriptions": [ ... ]
+      }
+    }
+  ]
+}
+```
+
+| HTTP 응답 | 의미 |
+|-----------|------|
+| 200 | 조회 성공 |
+| 400 | 서비스 ID 형식 오류 |
+| 404 | IoT 플랫폼에 해당 서비스 리소스(AE)가 없음 |
+| 502 | IoT 플랫폼 요청 실패 |
+
 ---
 
 ## 주요 기능
