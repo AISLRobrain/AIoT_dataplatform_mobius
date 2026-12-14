@@ -958,13 +958,14 @@ Mobius 연동 버전은 같은 파이프라인을 Mobius 오픈소스와 함께 
 
 ## 버전
 
-Mobius 연동 통합 버전의 버전 이력입니다. 현재 버전은 **v0.71** 입니다.
+Mobius 연동 통합 버전의 버전 이력입니다. 현재 버전은 **v1.0** 입니다.
 
 | 버전 | 주요 내용 |
 |------|-----------|
 | v0.1 | AIoT 데이터 플랫폼(Service Manager, Service Zone Sensor)에 KETI Mobius 통합 실행 환경(Docker Compose)과 Mobius 연동 상태 점검 API 추가 |
 | v0.4 | Mobius 리소스 탐색(Discovery) 기반 수집 현황 조회 API, 서비스 해제 시 리소스 회수·중복 등록 방지·기존 리소스 재사용 등 리소스 수명주기 관리 추가 |
 | v0.71 | oneM2M 가상 센서 시뮬레이터, Mobius 연동 통합 운영 시나리오, 다중 센서 상태 알림(MQTT) 수신 안정화 |
+| v1.0 | Mobius 연동 통합 버전 정식 공개: 기존 공개 버전 대비 달라진 점 정리, IoTOcean 오픈소스 프로젝트 페이지 연계 |
 
 ---
 
